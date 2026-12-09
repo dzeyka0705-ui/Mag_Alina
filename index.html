@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Дефектоскопия: дефекты + синтетические образцы</title>
+<style>
+:root{
+  --bg:#08111f;--panel:#0f1b2d;--line:#263b58;--text:#eaf2ff;--muted:#91a5bf;
+  --cyan:#42d8ff;--green:#39d98a;--yellow:#ffc857;--red:#ff5c70;
+  --orange:#ff9e5e;--pink:#ff7b7b
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:linear-gradient(135deg,#07101c,#0b1627 55%,#08111f);color:var(--text);
+  font:12px/1.35 Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{padding:6px 12px;border-bottom:1px solid var(--line);background:rgba(5,12,22,.92);
+  display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.logo{width:30px;height:30px;border:2px solid var(--cyan);border-radius:8px;display:grid;
+  place-items:center;color:var(--cyan);font-weight:800;font-size:10px}
+.titles h1{font-size:13px;margin:0}
+.titles .sub{color:var(--muted);font-size:10px;margin-top:1px}
+.hbadge{margin-left:auto;display:flex;align-items:center;gap:8px}
+.badge{display:inline-block;padding:3px 8px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
+.ok{background:#123c2b;color:#63efad}
+.def{background:#451c28;color:#ff8495}
+.review{background:#493a16;color:#ffd76e}
+main{flex:1;display:grid;grid-template-columns:1fr 300px;gap:8px;padding:8px;min-height:0;overflow:hidden}
+.col{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden}
+.panel{background:linear-gradient(180deg,#102039,#0d192b);border:1px solid var(--line);
+  border-radius:10px;padding:8px 10px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.panel h3{font-size:12px;margin:0 0 6px;flex:0 0 auto}
+#viewWrap{position:relative;flex:1 1 auto;min-height:0;display:flex}
+#view{display:block;width:100%;height:100%;object-fit:contain;background:#0a0e12;border-radius:8px}
+.toolbar{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:6px;flex:0 0 auto}
+.btn{border:1px solid var(--line);background:#142842;color:#dce9fb;padding:5px 8px;
+  border-radius:6px;cursor:pointer;font:inherit;font-size:11px}
+.btn:hover{border-color:var(--cyan)}
+.btn.primary{background:#0c718a;border-color:#26cce8}
+label.chk{font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:4px;margin-right:6px}
+input[type=range]{width:80px;vertical-align:middle}
+input[type=number]{width:52px;background:#0a0e12;border:1px solid var(--line);color:var(--text);
+  border-radius:4px;padding:3px 5px;font-size:11px}
+input[type=checkbox]{accent-color:#42d8ff}
+.legend{display:flex;gap:10px;font-size:10px;color:var(--muted);margin-top:5px;flex-wrap:wrap;flex:0 0 auto}
+.dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px;vertical-align:middle}
+table{width:100%;border-collapse:collapse}
+th,td{padding:4px 5px;border-bottom:1px solid #20334e;text-align:left;font-size:10px}
+th{color:#9fb4ce;font-weight:600}
+tr.sel{background:#122b44}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#122b44}
+.tblwrap{flex:1 1 auto;min-height:0;overflow:auto}
+.metric{background:#0a0e12;border:1px solid var(--line);border-radius:6px;padding:5px;margin-top:4px;flex:0 0 auto}
+.metric .k{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.metric .v{font-size:15px;font-weight:700;margin-top:1px;font-variant-numeric:tabular-nums}
+.metric.p .v{color:var(--cyan)}
+.metric.r .v{color:var(--yellow)}
+.metric.f .v{color:var(--green)}
+#vReasons{margin:4px 0 0;padding-left:14px;color:#b8cbe0;font-size:11px;overflow:auto;flex:1 1 auto;min-height:0}
+#vReasons li{margin-bottom:2px}
+.bar{height:6px;background:#07111e;border-radius:6px;overflow:hidden;margin-top:6px;flex:0 0 auto}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),#6c7cff);
+  border-radius:6px;transition:width .3s}
+.hint{font-size:10px;color:var(--muted)}
+#statusbar{flex:0 0 auto;border-top:1px solid var(--line);background:rgba(5,12,22,.92);
+  padding:5px 12px;font-size:10px;color:#b8cbe0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#statusbar b{color:var(--cyan)}
+#err{color:var(--red);font-size:11px;padding:0 12px 6px;white-space:pre-wrap;flex:0 0 auto}
+.chip{display:inline-block;padding:1px 6px;border-radius:99px;font-size:9px;font-weight:700}
+.c-scratch{background:#3a2440;color:#e3aaff}
+.c-dent{background:#45281c;color:#ffb38a}
+.c-pore{background:#14323f;color:#7fe6ff}
+.c-incl{background:#3b3a16;color:#ffe27a}
+.c-crack{background:#3b2c18;color:#ff9e5e}
+.c-cracknet{background:#3b1a1a;color:#ff7b7b}
+.c-clean{background:#123c2b;color:#63efad}
+.c-unk{background:#2a3340;color:#b8cbe0}
+#synthGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:1 1 auto;min-height:0;overflow:auto}
+.synthCard{background:#0a0e12;border:1px solid var(--line);border-radius:6px;padding:4px;cursor:pointer;display:flex;flex-direction:column}
+.synthCard:hover{border-color:var(--cyan)}
+.synthCard.sel{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan) inset}
+.synthCard canvas{width:100%;border-radius:4px;background:#111}
+.synthCard .cap{font-size:9px;color:var(--muted);margin-top:2px;text-align:center}
+@media(max-width:980px){main{grid-template-columns:1fr;overflow:auto}body{overflow:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">CV</div>
+  <div class="titles">
+    <h1>Дефектоскопия поверхности</h1>
+    <div class="sub">дефекты + чистые зоны + синтетические образцы</div>
+  </div>
+  <div class="hbadge"><span id="hdrBadge" class="badge ok">ГОТОВ</span></div>
+</header>
+
+<main>
+  <div class="col">
+    <div class="panel" style="flex:1 1 55%">
+      <div class="toolbar">
+        <button class="btn primary" id="btnScan">Сканировать образец</button>
+        <button class="btn" id="btnPhoto">📷 Своё фото</button>
+        <input type="file" id="fileInp" accept="image/*" style="display:none">
+        <span style="flex:1"></span>
+        <label class="chk"><input type="checkbox" id="tScratch" checked> царапины</label>
+        <label class="chk"><input type="checkbox" id="tDent" checked> вмятины</label>
+        <label class="chk"><input type="checkbox" id="tPore" checked> поры</label>
+        <label class="chk"><input type="checkbox" id="tIncl" checked> включения</label>
+        <label class="chk"><input type="checkbox" id="tCrack" checked> трещины</label>
+      </div>
+      <div id="viewWrap" style="position:relative">
+        <canvas id="view" width="900" height="240"></canvas>
+      </div>
+      <div class="legend">
+        <span><span class="dot" style="background:#e3aaff"></span>царапина</span>
+        <span><span class="dot" style="background:#ffb38a"></span>вмятина</span>
+        <span><span class="dot" style="background:#7fe6ff"></span>пора</span>
+        <span><span class="dot" style="background:#ffe27a"></span>включение</span>
+        <span><span class="dot" style="background:#ff9e5e"></span>трещина</span>
+        <span><span class="dot" style="background:#ff7b7b"></span>сеть трещин</span>
+        <span><span class="dot" style="background:#39d98a"></span>чистая зона</span>
+      </div>
+    </div>
+    <div class="panel" style="flex:1 1 45%">
+      <h3>Найденные области и чистые зоны</h3>
+      <div class="tblwrap">
+        <table>
+          <thead><tr><th>Тип / статус</th><th>Коорд.</th><th>Размер</th><th>Признак</th><th>Оценка</th></tr></thead>
+          <tbody id="foundBody">
+            <tr><td colspan="5" style="color:var(--muted)">нажмите «Сканировать образец» или загрузите фото</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="panel" style="flex:0 0 auto">
+      <h3>Состояние образца</h3>
+      <div><span id="stateBadge" class="badge ok">—</span>
+        <span class="hint" style="margin-left:6px">уверенность: <b id="stConf">—</b> · областей: <b id="stCount">0</b></span></div>
+      <div class="bar"><i id="stateBar" style="width:0%"></i></div>
+      <ul id="vReasons"></ul>
+      <div class="hint" id="vRecommend" style="margin-top:3px"></div>
+    </div>
+    <div class="panel" style="flex:0 0 auto">
+      <h3>Параметры</h3>
+      <div><label class="chk">k·σ (пятна): <input type="range" id="pK" min="1.5" max="6" step="0.1" value="3.5"> <b id="pKv">3.5</b></label></div>
+      <div style="margin-top:4px"><label class="chk">чувств. к линиям: <input type="range" id="pLine" min="0.5" max="0.98" step="0.02" value="0.9"> <b id="pLinev">0.90</b></label></div>
+      <div style="margin-top:4px"><label class="chk">мин. площадь: <input type="number" id="pArea" value="20" min="1" max="800"></label></div>
+      <div class="metric p"><div class="k">Precision</div><div class="v" id="mP">—</div></div>
+      <div class="metric r"><div class="k">Recall</div><div class="v" id="mR">—</div></div>
+      <div class="metric f"><div class="k">F1</div><div class="v" id="mF">—</div></div>
+      <div class="hint" style="margin-top:4px">P/R/F1 — только для синтетики.</div>
+    </div>
+    <div class="panel" style="flex:1 1 auto">
+      <h3>Синтетические образцы <span class="hint" id="synthCount"></span></h3>
+      <div class="toolbar" style="margin-bottom:4px">
+        <button class="btn" id="btnGenSynth">Сгенерировать 9</button>
+        <button class="btn" id="btnBatchSynth">Партия 100</button>
+      </div>
+      <div id="synthGrid"></div>
+    </div>
+  </div>
+</main>
+
+<div id="statusbar">ГОТОВ · нажмите «Сканировать образец» или загрузите фото</div>
+<div id="err"></div>
+
+<script>
+(function(){
+"use strict";
+try{
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(rng){let u=0,v=0;while(u===0)u=rng();while(v===0)v=rng();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function charSum(s){let t=0;for(let i=0;i<s.length;i++)t+=s.charCodeAt(i);return t;}
+function offscreen(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;return c;}
+function median(arr){if(!arr.length)return 0;const a=arr.slice().sort((x,y)=>x-y);return a[a.length>>1];}
+function percentile(arr,p){if(!arr.length)return 0;const a=arr.slice().sort((x,y)=>x-y);
+  return a[clamp(Math.floor(a.length*p),0,a.length-1)];}
+
+const W0=900,H0=240;
+const KINDS=['scratch','dent','pore','inclusion','crack'];
+const BANK={};
+(function buildBank(){
+  for(const cls of [...KINDS,'normal']){
+    BANK[cls]=[];
+    for(let i=0;i<100;i++){
+      const rng=mulberry32(i*7919+charSum(cls)*104729);
+      BANK[cls].push({seed:i,scale:0.7+rng()*0.8,contrast:0.7+rng()*0.6,
+        angle:rng()*Math.PI,noise:0.5+rng()*1.5});
+    }
+  }
+})();
+const pickFromBank=cls=>{const a=BANK[cls];const e=a[Math.floor(Math.random()*a.length)];return {cls,...e};};
+
+function baseImage(rng,noise){
+  const c=offscreen(W0,H0),ctx=c.getContext("2d");
+  const img=ctx.createImageData(W0,H0),d=img.data;
+  for(let y=0;y<H0;y++)for(let x=0;x<W0;x++){
+    const nx=(x/W0)*2-1;
+    const profile=Math.sqrt(Math.max(0,1-nx*nx));
+    let v=45+profile*175+gauss(rng)*3*noise;
+    v=clamp(v,0,255);
+    const i=(y*W0+x)*4;
+    d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+  return c;
+}
+
+function drawCrackPath(ctx,rng,cx,cy,len,th,angle,contrast){
+  const pts=[];let px=cx,py=cy,a=angle;
+  const steps=Math.max(10,Math.floor(len/8));
+  for(let s=0;s<steps;s++){
+    pts.push([px,py]);
+    a+=(rng()*2-1)*0.3;
+    px+=Math.cos(a)*(len/steps);py+=Math.sin(a)*(len/steps);
+  }
+  const v=Math.round(clamp(20*contrast,0,255));
+  ctx.strokeStyle=`rgb(${v},${v},${v})`;ctx.lineWidth=th;
+  ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
+  for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);
+  ctx.stroke();
+  const nb=2+Math.floor(rng()*3);
+  for(let b=0;b<nb;b++){
+    const idx=Math.floor(steps*(0.2+0.6*rng()));
+    const [bx,by]=pts[idx];
+    let ba=a+(rng()<0.5?-1:1)*(0.6+rng()*0.8);
+    ctx.beginPath();ctx.moveTo(bx,by);
+    const blen=len*(0.15+0.25*rng());
+    ctx.lineTo(bx+Math.cos(ba)*blen,by+Math.sin(ba)*blen);
+    ctx.lineWidth=Math.max(1,th*0.6);ctx.stroke();
+  }
+  return pts;
+}
+
+function drawDefect(ctx,rng,kind,scale,contrast,angle){
+  const cx=W0/2+(rng()*2-1)*W0*0.25;
+  const cy=H0/2+(rng()*2-1)*H0*0.20;
+  if(kind==='scratch'){
+    const len=(60+rng()*140)*scale;
+    const th=Math.max(1,Math.round(1.5*scale+rng()*1.5));
+    const x1=cx-Math.cos(angle)*len/2,y1=cy-Math.sin(angle)*len/2;
+    const x2=cx+Math.cos(angle)*len/2,y2=cy+Math.sin(angle)*len/2;
+    const v=Math.round(clamp(25*contrast,0,255));
+    ctx.strokeStyle=`rgb(${v},${v},${v})`;ctx.lineWidth=th;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+    const pad=th+2;
+    return {kind,x:Math.floor(Math.min(x1,x2)-pad),y:Math.floor(Math.min(y1,y2)-pad),
+      w:Math.ceil(Math.abs(x2-x1)+2*pad),h:Math.ceil(Math.abs(y2-y1)+2*pad)};
+  }
+  if(kind==='dent'){
+    const rx=(22+rng()*22)*scale, ry=(16+rng()*16)*scale;
+    const v=Math.round(clamp(30*contrast,0,255));
+    const g=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(rx,ry));
+    g.addColorStop(0,`rgba(${v},${v},${v},0.95)`);g.addColorStop(1,`rgba(${v},${v},${v},0)`);
+    ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,angle,0,Math.PI*2);ctx.fill();
+    return {kind,x:Math.floor(cx-rx),y:Math.floor(cy-ry),w:Math.ceil(2*rx),h:Math.ceil(2*ry)};
+  }
+  if(kind==='pore'){
+    const r=Math.round((3+rng()*4)*scale);
+    const v=Math.round(clamp(18*contrast,0,255));
+    ctx.fillStyle=`rgb(${v},${v},${v})`;
+    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
+    return {kind,x:Math.floor(cx-r),y:Math.floor(cy-r),w:2*r,h:2*r};
+  }
+  if(kind==='inclusion'){
+    const r=Math.round((4+rng()*5)*scale);
+    const v=Math.round(clamp(235*contrast,0,255));
+    ctx.fillStyle=`rgb(${v},${v},${v})`;
+    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
+    return {kind,x:Math.floor(cx-r),y:Math.floor(cy-r),w:2*r,h:2*r};
+  }
+  const len=(120+rng()*180)*scale;
+  const th=Math.max(1,Math.round(1.2*scale+rng()*1.2));
+  const pts=drawCrackPath(ctx,rng,cx,cy,len,th,angle,contrast);
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const [px,py] of pts){x0=Math.min(x0,px);y0=Math.min(y0,py);x1=Math.max(x1,px);y1=Math.max(y1,py);}
+  const pad=th+4;
+  return {kind,x:Math.floor(x0-pad),y:Math.floor(y0-pad),
+    w:Math.ceil(x1-x0+2*pad),h:Math.ceil(y1-y0+2*pad)};
+}
+
+function makeSample(types){
+  const pool=['normal',...types];
+  const cls=pool[Math.floor(Math.random()*pool.length)];
+  const entry=pickFromBank(cls);
+  const rng=mulberry32(entry.seed*2654435761+charSum(cls));
+  const canvas=baseImage(rng,entry.noise);
+  const ctx=canvas.getContext("2d");
+  const gt=[];
+  if(cls!=='normal'){
+    if(cls==='crack'){
+      const n=Math.random()<0.35?2+Math.floor(Math.random()*2):1;
+      for(let k=0;k<n;k++)gt.push(drawDefect(ctx,rng,'crack',
+        entry.scale*(0.7+0.6*rng()),entry.contrast,entry.angle+(rng()*2-1)*0.8));
+    }else gt.push(drawDefect(ctx,rng,cls,entry.scale,entry.contrast,entry.angle));
+  }
+  return {canvas,gt,cls,entry};
+}
+
+function toGray(cv){
+  const ctx=cv.getContext("2d",{willReadFrequently:true});
+  const {data:px}=ctx.getImageData(0,0,cv.width,cv.height);
+  const w=cv.width,h=cv.height,g=new Float32Array(w*h);
+  for(let i=0;i<w*h;i++)g[i]=px[i*4]*0.299+px[i*4+1]*0.587+px[i*4+2]*0.114;
+  return {gray:g,w,h};
+}
+function boxBlur(src,w,h,r){
+  const tmp=new Float32Array(w*h),out=new Float32Array(w*h);
+  for(let y=0;y<h;y++){
+    const row=y*w;let s=0;
+    for(let x=-r;x<=r;x++)s+=src[row+clamp(x,0,w-1)];
+    for(let x=0;x<w;x++){tmp[row+x]=s/(2*r+1);
+      s+=src[row+clamp(x+r+1,0,w-1)]-src[row+clamp(x-r,0,w-1)];}
+  }
+  for(let x=0;x<w;x++){
+    let s=0;
+    for(let y=-r;y<=r;y++)s+=tmp[clamp(y,0,h-1)*w+x];
+    for(let y=0;y<h;y++){out[y*w+x]=s/(2*r+1);
+      s+=tmp[clamp(y+r+1,0,h-1)*w+x]-tmp[clamp(y-r,0,h-1)*w+x];}
+  }
+  return out;
+}
+function morph(bin,w,h,r,isMax){
+  const out=new Uint8Array(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    let acc=isMax?0:1;
+    outer:
+    for(let dy=-r;dy<=r;dy++){
+      const yy=clamp(y+dy,0,h-1);
+      for(let dx=-r;dx<=r;dx++){
+        const v=bin[yy*w+clamp(x+dx,0,w-1)];
+        if(isMax){if(v){acc=1;break outer;}}
+        else{if(!v){acc=0;break outer;}}
+      }
+    }
+    out[y*w+x]=acc;
+  }
+  return out;
+}
+const dilate=(b,w,h,r)=>morph(b,w,h,r,true);
+const erode =(b,w,h,r)=>morph(b,w,h,r,false);
+const openM =(b,w,h,r)=>dilate(erode(b,w,h,r),w,h,r);
+const closeM=(b,w,h,r)=>erode(dilate(b,w,h,r),w,h,r);
+
+function components(bin,w,h,minArea){
+  const seen=new Uint8Array(w*h),boxes=[],stack=[];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const id0=y*w+x;
+    if(!bin[id0]||seen[id0])continue;
+    stack.length=0;stack.push(id0);seen[id0]=1;
+    let x0=x,x1=x,y0=y,y1=y,area=0;
+    while(stack.length){
+      const i=stack.pop();area++;
+      const cx=i%w,cy=(i/w)|0;
+      if(cx<x0)x0=cx;if(cx>x1)x1=cx;if(cy<y0)y0=cy;if(cy>y1)y1=cy;
+      if(cx+1<w&&bin[i+1]&&!seen[i+1]){seen[i+1]=1;stack.push(i+1);}
+      if(cx-1>=0&&bin[i-1]&&!seen[i-1]){seen[i-1]=1;stack.push(i-1);}
+      if(cy+1<h&&bin[i+w]&&!seen[i+w]){seen[i+w]=1;stack.push(i+w);}
+      if(cy-1>=0&&bin[i-w]&&!seen[i-w]){seen[i-w]=1;stack.push(i-w);}
+    }
+    if(area>=minArea)boxes.push({x:x0,y:y0,w:x1-x0+1,h:y1-y0+1,area});
+  }
+  return boxes;
+}
+
+function ridgeResponse(gray,w,h){
+  const N=w*h;
+  const resp=new Float32Array(N);
+  const dirs=[[1,0],[0,1],[1,1],[1,-1]];
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    let best=0;
+    for(const [dx,dy] of dirs){
+      const a=gray[clamp(y-dy,0,h-1)*w+clamp(x-dx,0,w-1)];
+      const b=gray[clamp(y+dy,0,h-1)*w+clamp(x+dx,0,w-1)];
+      const c=gray[y*w+x];
+      const v=((a-c)+(b-c))*0.5;
+      if(v>best)best=v;
+    }
+    resp[y*w+x]=best;
+  }
+  return boxBlur(resp,w,h,1);
+}
+
+function skeletonStats(bin,w,h,x0,y0,x1,y1){
+  let area=0;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(bin[y*w+x])area++;
+  let per=0;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    const i=y*w+x;if(!bin[i])continue;
+    if(x===0||y===0||x===w-1||y===h-1||
+       !bin[i-1]||!bin[i+1]||!bin[i-w]||!bin[i+w])per++;
+  }
+  const disc=Math.max(0,per*per/4-area);
+  const L=per/2+Math.sqrt(disc);
+  const thick=area/Math.max(1,L);
+  const diag=Math.hypot(x1-x0+1,y1-y0+1);
+  const straightness=L/Math.max(1,diag);
+  return {area,per,L,thick,straightness,diag};
+}
+
+function findCleanZones(gray,diff,ridge,w,h,defectBoxes,minArea){
+  const zones=[];
+  const gx=3,gy=3;
+  const cw=Math.floor(w/gx),ch=Math.floor(h/gy);
+  for(let j=0;j<gy;j++)for(let i=0;i<gx;i++){
+    const x0=i*cw,y0=j*ch,x1=Math.min(w,x0+cw),y1=Math.min(h,y0+ch);
+    let overlap=false;
+    for(const b of defectBoxes){
+      if(b.x<x1&&b.x+b.w>x0&&b.y<y1&&b.y+b.h>y0){overlap=true;break;}
+    }
+    if(overlap)continue;
+    let e=0,n=0;
+    for(let y=y0;y<y1;y+=2)for(let x=x0;x<x1;x+=2){
+      e+=Math.abs(diff[y*w+x])+ridge[y*w+x];n++;
+    }
+    if(!n)continue;
+    zones.push({x:x0,y:y0,w:x1-x0,h:y1-y0,energy:e/n});
+  }
+  zones.sort((a,b)=>a.energy-b.energy);
+  const out=[];
+  for(const z of zones){
+    if(z.w*z.h<Math.max(minArea*4,400))continue;
+    let ok=true;
+    for(const o of out){
+      if(z.x<o.x+o.w&&z.x+z.w>o.x&&z.y<o.y+o.h&&z.y+z.h>o.y){ok=false;break;}
+    }
+    if(ok)out.push(z);
+    if(out.length>=3)break;
+  }
+  return out;
+}
+
+function detect(sample,kSigma,minArea,lineSens){
+  const {gray,w,h}=toGray(sample.canvas);
+  const N=w*h;
+
+  const bg=boxBlur(gray,w,h,Math.max(12,Math.round(Math.min(w,h)*0.08)));
+  const diff=new Float32Array(N);
+  for(let i=0;i<N;i++)diff[i]=gray[i]-bg[i];
+  const absV=new Float32Array(N);
+  for(let i=0;i<N;i++)absV[i]=Math.abs(diff[i]);
+  const sigma=Math.max(median(Array.from(absV))/0.6745,1.0);
+  const thr=kSigma*sigma;
+  const bin=new Uint8Array(N);
+  for(let i=0;i<N;i++)bin[i]=Math.abs(diff[i])>thr?1:0;
+
+  const ridge=ridgeResponse(gray,w,h);
+  const rv=Array.from(ridge).filter(v=>v>0);
+  const lineThr=rv.length?percentile(rv,lineSens):0;
+
+  const lineBin=new Uint8Array(N);
+  for(let i=0;i<N;i++)lineBin[i]=ridge[i]>=lineThr&&ridge[i]>6?1:0;
+
+  const comb=new Uint8Array(N);
+  for(let i=0;i<N;i++)comb[i]=(bin[i]||lineBin[i])?1:0;
+
+  const cleaned=closeM(openM(comb,w,h,1),w,h,2);
+  let boxes=components(cleaned,w,h,Math.max(1,minArea));
+
+  const out=[];
+  for(const b of boxes){
+    if(b.x<=2||b.y<=2||b.x+b.w>=w-2||b.y+b.h>=h-2)continue;
+    const fill=b.area/(b.w*b.h);
+    if(fill<0.04)continue;
+
+    let nDark=0,nLight=0,sumDark=0,sumLight=0;
+    for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++){
+      if(x<0||y<0||x>=w||y>=h)continue;
+      const i=y*w+x;const d=diff[i];
+      if(d< -thr*0.6){nDark++;sumDark+=-d;}
+      else if(d>thr*0.6){nLight++;sumLight+=d;}
+    }
+    const n=nDark+nLight;
+    if(!n&&!lineBin[b.y*w+b.x])continue;
+    const meanDark=nDark?sumDark/nDark:0;
+    const meanLight=nLight?sumLight/nLight:0;
+    const polarity=(nDark>=nLight)?'dark':'light';
+    const contrast=polarity==='dark'?meanDark:meanLight;
+
+    const sk=skeletonStats(cleaned,w,h,b.x,b.y,b.x+b.w-1,b.y+b.h-1);
+    const aspect=Math.max(b.w,b.h)/Math.max(1,Math.min(b.w,b.h));
+
+    let ridgeIn=0;
+    for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)
+      if(lineBin[y*w+x])ridgeIn++;
+
+    let type='неопределённый',conf=0.5;
+    const crackLike = ridgeIn>=10 && sk.thick<7 && sk.straightness>=1.3 && sk.L>=12;
+    if(crackLike){
+      if(b.area>1500||sk.straightness>3.5){type='сеть трещин';conf=0.82;}
+      else{type='трещина';conf=clamp(0.7+0.04*(sk.straightness-1.3),0.7,0.95);}
+    }else if(aspect>=3&&sk.thick>=3&&b.area>=Math.max(20,minArea)){
+      type='царапина';conf=clamp(0.6+0.05*(aspect-3),0.6,0.9);
+    }else if(polarity==='dark'&&b.area>=150&&fill>=0.45){
+      type='вмятина';conf=clamp(0.7+0.03*Math.min(1,contrast/thr-1),0.7,0.9);
+    }else if(polarity==='dark'&&b.area<70){
+      type='пора';conf=0.75;
+    }else if(polarity==='light'&&b.area<150){
+      type='включение';conf=0.75;
+    }
+
+    const strong=(type!=='неопределённый')&&contrast>thr*1.15
+      &&b.area>=Math.max(minArea*2,25);
+
+    out.push({...b,type,typeConf:conf,contrast,polarity,strong,aspect,
+      ridgeDensity:ridgeIn/Math.max(1,b.area),skeleton:sk});
+  }
+  out.sort((a,b)=>(b.strong-a.strong)||(b.contrast-a.contrast));
+
+  const cleanZones=findCleanZones(gray,diff,ridge,w,h,out,minArea);
+  for(const z of cleanZones){
+    const cleanScore=clamp(1-z.energy/50,0.1,1);
+    out.push({...z,type:'чистая зона',typeConf:cleanScore,contrast:0,polarity:'none',
+      strong:false,aspect:1,ridgeDensity:0,skeleton:{thick:0,L:0,straightness:0},
+      isClean:true});
+  }
+
+  return {boxes:out.slice(0,25),sigma,thr,lineThr,cleanCount:cleanZones.length};
+}
+
+function iou(a,b){
+  const x1=Math.max(a.x,b.x),y1=Math.max(a.y,b.y);
+  const x2=Math.min(a.x+a.w,b.x+b.w),y2=Math.min(a.y+a.h,b.y+b.h);
+  if(x2<=x1||y2<=y1)return 0;
+  const inter=(x2-x1)*(y2-y1);
+  return inter/(a.w*a.h+b.w*b.h-inter);
+}
+function match(pred,gt,thr){
+  const used=new Set(),pairs=[];let tp=0;
+  for(const p of pred){
+    let best=0,bj=-1;
+    for(let j=0;j<gt.length;j++){
+      if(used.has(j))continue;
+      const v=iou(p,gt[j]);
+      if(v>best){best=v;bj=j;}
+    }
+    if(best>=thr){tp++;used.add(bj);pairs.push({pred:p,gt:gt[bj]});}
+    else pairs.push({pred:p,gt:null});
+  }
+  return {tp,fp:pred.length-tp,fn:gt.length-tp,pairs};
+}
+function metricsOf(pred,gt,thr){
+  const m=match(pred,gt,thr);
+  const P=(m.tp+m.fp)?m.tp/(m.tp+m.fp):0;
+  const R=(m.tp+m.fn)?m.tp/(m.tp+m.fn):0;
+  const F=(P+R)?2*P*R/(P+R):0;
+  return {P,R,F,m};
+}
+
+const view=$('view'),vctx=view.getContext("2d",{willReadFrequently:true});
+const TYPE_COLOR={
+  'царапина':'#e3aaff','вмятина':'#ffb38a','пора':'#7fe6ff',
+  'включение':'#ffe27a','трещина':'#ff9e5e','сеть трещин':'#ff7b7b',
+  'чистая зона':'#63efad','неопределённый':'#b8cbe0'
+};
+let cur=null, selectedIndex=-1;
+
+function render(){
+  if(!cur)return;
+  view.width=cur.W;view.height=cur.H;
+  vctx.clearRect(0,0,cur.W,cur.H);
+  vctx.drawImage(cur.canvas,0,0);
+  if(cur.kind==='synth'){
+    vctx.setLineDash([5,4]);vctx.lineWidth=1.5;vctx.strokeStyle='#39d98a';
+    for(const g of cur.gt)vctx.strokeRect(g.x,g.y,g.w,g.h);
+    vctx.setLineDash([]);
+  }
+  vctx.font='11px sans-serif';
+  cur.boxes.forEach((b,idx)=>{
+    const color=TYPE_COLOR[b.type]||'#b8cbe0';
+    vctx.strokeStyle=color;vctx.lineWidth=idx===selectedIndex?3:2;
+    vctx.setLineDash(b.isClean?[4,3]:[]);
+    vctx.strokeRect(b.x,b.y,b.w,b.h);
+    vctx.setLineDash([]);
+    const label=b.type;const tw=vctx.measureText(label).width;
+    const ly=Math.max(12,b.y-4);
+    vctx.fillStyle='rgba(0,0,0,0.65)';vctx.fillRect(b.x,ly-11,tw+8,14);
+    vctx.fillStyle=color;vctx.fillText(label,b.x+4,ly);
+  });
+}
+
+function setVerdict(state,confidence,reasons,recommendation,count){
+  const badge=$('stateBadge');
+  badge.textContent=state;
+  badge.className='badge '+(state==='НОРМА'?'ok':state==='ДЕФЕКТ'?'def':'review');
+  $('stConf').textContent=(confidence*100).toFixed(1)+'%';
+  $('stCount').textContent=count;
+  $('stateBar').style.width=(confidence*100).toFixed(1)+'%';
+  $('vReasons').innerHTML=reasons.map(r=>`<li>${r}</li>`).join('');
+  $('vRecommend').innerHTML=recommendation?`<b>Рекомендация:</b> ${recommendation}`:'';
+  const hdr=$('hdrBadge');hdr.textContent=state;
+  hdr.className='badge '+(state==='НОРМА'?'ok':state==='ДЕФЕКТ'?'def':'review');
+}
+function setTable(boxes){
+  if(!boxes.length){
+    $('foundBody').innerHTML=`<tr><td colspan="5" style="color:var(--muted)">областей не найдено</td></tr>`;
+    return;
+  }
+  $('foundBody').innerHTML=boxes.map((b,i)=>`
+    <tr data-i="${i}" class="${i===selectedIndex?'sel':''}">
+      <td><span class="chip ${chipClass(b.type)}">${b.type}</span></td>
+      <td>${b.x}, ${b.y}</td>
+      <td>${b.w}×${b.h}</td>
+      <td>${b.isClean?'энергия '+(b.energy||0).toFixed(1):'ridge '+(b.ridgeDensity*100).toFixed(0)+'%'}</td>
+      <td><span class="badge ${b.isClean?'ok':b.strong?'def':'review'}">${b.isClean?'чистая':b.strong?'сильная':'под вопросом'}</span></td>
+    </tr>`).join('');
+  [...$('foundBody').querySelectorAll('tr[data-i]')].forEach(tr=>{
+    tr.addEventListener('click',()=>{
+      selectedIndex=+tr.dataset.i;
+      setTable(cur.boxes);
+    });
+  });
+}
+function chipClass(type){
+  return type==='царапина'?'c-scratch':type==='вмятина'?'c-dent':
+         type==='пора'?'c-pore':type==='включение'?'c-incl':
+         type==='трещина'?'c-crack':type==='сеть трещин'?'c-cracknet':
+         type==='чистая зона'?'c-clean':'c-unk';
+}
+function setStatus(h){$('statusbar').innerHTML=h;}
+function resetMetrics(v='—'){$('mP').textContent=v;$('mR').textContent=v;$('mF').textContent=v;}
+
+function verdict(boxes,gtCount,synth){
+  const strong=boxes.filter(b=>b.strong);
+  const uncertain=boxes.filter(b=>!b.strong&&!b.isClean);
+  const clean=boxes.filter(b=>b.isClean);
+  const reasons=[];let state,confidence;
+  if(strong.length===0&&uncertain.length===0){
+    state='НОРМА';confidence=synth?0.9:0.86;
+    reasons.push('Значимых отклонений не обнаружено.');
+    if(clean.length)reasons.push(`Найдено ${clean.length} чистая(ых) зона(ы) для контроля.`);
+    if(synth)reasons.push(`Эталонных дефектов: ${gtCount}.`);
+  }else if(strong.length===0){
+    state='ТРЕБУЕТ ПРОВЕРКИ';confidence=0.55;
+    reasons.push(`${uncertain.length} область(и) низкого контраста.`);
+    if(clean.length)reasons.push(`Чистых зон: ${clean.length}.`);
+    if(synth)reasons.push(`Эталонных дефектов: ${gtCount}.`);
+  }else{
+    const types=[...new Set(strong.map(b=>b.type))];
+    state='ДЕФЕКТ';confidence=clamp(0.7+0.03*strong.length,0.7,0.95);
+    reasons.push(`Найдено ${strong.length} сильных: ${types.join(', ')}.`);
+    if(uncertain.length)reasons.push(`Спорных: ${uncertain.length}.`);
+    if(clean.length)reasons.push(`Чистых зон: ${clean.length}.`);
+    if(synth)reasons.push(`Эталонных дефектов: ${gtCount}.`);
+  }
+  const recommendation=state==='НОРМА'?'Пропустить.':
+    state==='ДЕФЕКТ'?'В отбраковку.':'Экспертная проверка.';
+  return {state,confidence,reasons,recommendation,strongCount:strong.length};
+}
+
+function readTypes(){
+  const t=[];
+  if($('tScratch').checked)t.push('scratch');
+  if($('tDent').checked)t.push('dent');
+  if($('tPore').checked)t.push('pore');
+  if($('tIncl').checked)t.push('inclusion');
+  if($('tCrack').checked)t.push('crack');
+  return t;
+}
+function runSynth(){
+  const types=readTypes();
+  if(!types.length){setStatus('Выберите хотя бы один тип.');return;}
+  const sample=makeSample(types);
+  const k=parseFloat($('pK').value);
+  const minArea=parseInt($('pArea').value)||20;
+  const lineSens=parseFloat($('pLine').value);
+  const det=detect(sample,k,minArea,lineSens);
+  cur={kind:'synth',W:W0,H:H0,canvas:sample.canvas,gt:sample.gt,boxes:det.boxes};
+  selectedIndex=det.boxes.length?0:-1;
+  render();setTable(det.boxes);
+  const v=verdict(det.boxes,sample.gt.length,true);
+  setVerdict(v.state,v.confidence,v.reasons,v.recommendation,det.boxes.length);
+  const m=metricsOf(det.boxes.filter(b=>!b.isClean),sample.gt,0.3);
+  $('mP').textContent=m.P.toFixed(3);$('mR').textContent=m.R.toFixed(3);$('mF').textContent=m.F.toFixed(3);
+  setStatus(`<b>СИНТЕТИКА</b> · класс ${sample.cls} · σ=${det.sigma.toFixed(1)} · `+
+    `ridge≥${det.lineThr.toFixed(1)} · TP=${m.m.tp} FP=${m.m.fp} FN=${m.m.fn} · `+
+    `дефектов ${det.boxes.filter(b=>!b.isClean).length}, чистых ${det.cleanCount}`);
+}
+
+/* ---------- галерея синтетики ---------- */
+let synthCards=[];
+
+function renderSynthGrid(samples){
+  const grid=$('synthGrid');
+  grid.innerHTML='';
+  synthCards=[];
+  samples.forEach((s,idx)=>{
+    const card=document.createElement('div');
+    card.className='synthCard';
+    const cv=document.createElement('canvas');
+    cv.width=W0;cv.height=H0;
+    const ctx=cv.getContext('2d');
+    ctx.drawImage(s.canvas,0,0);
+    ctx.strokeStyle='#39d98a';ctx.lineWidth=2;ctx.setLineDash([4,3]);
+    for(const g of s.gt)ctx.strokeRect(g.x,g.y,g.w,g.h);
+    ctx.setLineDash([]);
+    const k=parseFloat($('pK').value);
+    const minArea=parseInt($('pArea').value)||20;
+    const lineSens=parseFloat($('pLine').value);
+    const det=detect(s,k,minArea,lineSens);
+    ctx.strokeStyle='#ff5c70';ctx.lineWidth=2;
+    for(const b of det.boxes.filter(b=>!b.isClean))ctx.strokeRect(b.x,b.y,b.w,b.h);
+    card.appendChild(cv);
+    const cap=document.createElement('div');
+    cap.className='cap';
+    cap.textContent=`#${idx+1} · ${s.cls} · дефектов ${det.boxes.filter(b=>!b.isClean).length}`;
+    card.appendChild(cap);
+    card.addEventListener('click',()=>{
+      cur={kind:'synth',W:W0,H:H0,canvas:s.canvas,gt:s.gt,boxes:det.boxes};
+      selectedIndex=det.boxes.length?0:-1;
+      render();setTable(det.boxes);
+      const v=verdict(det.boxes,s.gt.length,true);
+      setVerdict(v.state,v.confidence,v.reasons,v.recommendation,det.boxes.length);
+      const m=metricsOf(det.boxes.filter(b=>!b.isClean),s.gt,0.3);
+      $('mP').textContent=m.P.toFixed(3);$('mR').textContent=m.R.toFixed(3);$('mF').textContent=m.F.toFixed(3);
+      setStatus(`<b>СИНТЕТИКА (карточка ${idx+1})</b> · класс ${s.cls} · TP=${m.m.tp} FP=${m.m.fp} FN=${m.m.fn}`);
+    });
+    grid.appendChild(card);
+    synthCards.push({sample:s,det,card});
+  });
+  $('synthCount').textContent=`(${samples.length})`;
+}
+
+function generateSamples(n){
+  const types=readTypes();
+  if(!types.length){setStatus('Выберите хотя бы один тип.');return [];}
+  const out=[];
+  for(let i=0;i<n;i++)out.push(makeSample(types));
+  return out;
+}
+
+$('btnGenSynth').addEventListener('click',()=>{
+  const samples=generateSamples(9);
+  renderSynthGrid(samples);
+});
+
+$('btnBatchSynth').addEventListener('click',()=>{
+  const types=readTypes();
+  if(!types.length){setStatus('Выберите хотя бы один тип.');return;}
+  const k=parseFloat($('pK').value);
+  const minArea=parseInt($('pArea').value)||20;
+  const lineSens=parseFloat($('pLine').value);
+  const N=100;
+  let TP=0,FP=0,FN=0;
+  const counts={'НОРМА':0,'ДЕФЕКТ':0,'ТРЕБУЕТ ПРОВЕРКИ':0};
+  const byType={};
+  for(let i=0;i<N;i++){
+    const s=makeSample(types);
+    const det=detect(s,k,minArea,lineSens);
+    const v=verdict(det.boxes,s.gt.length,true);
+    counts[v.state]++;
+    const m=match(det.boxes.filter(b=>!b.isClean),s.gt,0.3);
+    TP+=m.tp;FP+=m.fp;FN+=m.fn;
+    for(const b of det.boxes.filter(b=>!b.isClean))byType[b.type]=(byType[b.type]||0)+1;
+  }
+  const P=(TP+FP)?TP/(TP+FP):0;
+  const R=(TP+FN)?TP/(TP+FN):0;
+  const F=(P+R)?2*P*R/(P+R):0;
+  const typeInfo=Object.entries(byType).sort((a,b)=>b[1]-a[1])
+    .map(([t,n])=>`${t}: ${n}`).join(' · ');
+  setStatus(`<b>ПАРТИЯ N=${N}</b> · НОРМА ${counts['НОРМА']} · ДЕФЕКТ ${counts['ДЕФЕКТ']} · `+
+    `ПРОВЕРКА ${counts['ТРЕБУЕТ ПРОВЕРКИ']} · P=${P.toFixed(2)} R=${R.toFixed(2)} F1=${F.toFixed(2)} · ${typeInfo}`);
+});
+
+function loadRealImage(img){
+  let iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
+  const MAXW=900,MAXH=560;
+  const sc=Math.min(MAXW/iw,MAXH/ih,1);
+  let dw=Math.round(iw*sc),dh=Math.round(ih*sc);
+  dw=clamp(dw,160,MAXW);dh=clamp(dh,120,MAXH);
+  const c=offscreen(dw,dh);
+  const ctx=c.getContext("2d",{willReadFrequently:true});
+  ctx.drawImage(img,0,0,dw,dh);
+  const k=parseFloat($('pK').value);
+  const minArea=parseInt($('pArea').value)||20;
+  const lineSens=parseFloat($('pLine').value);
+  const det=detect({canvas:c},k,minArea,lineSens);
+  cur={kind:'real',W:dw,H:dh,canvas:c,gt:[],boxes:det.boxes,realImg:img};
+  selectedIndex=det.boxes.length?0:-1;
+  render();setTable(det.boxes);
+  const v=verdict(det.boxes,0,false);
+  setVerdict(v.state,v.confidence,v.reasons,v.recommendation,det.boxes.length);
+  resetMetrics();
+  setStatus(`<b>РЕАЛЬНЫЙ</b> · ${dw}×${dh} · σ=${det.sigma.toFixed(1)} · `+
+    `ridge≥${det.lineThr.toFixed(1)} · дефектов ${det.boxes.filter(b=>!b.isClean).length}, `+
+    `чистых ${det.cleanCount}`);
+}
+
+function handleFile(file){
+  if(!file||!file.type.startsWith('image/'))return;
+  const rd=new FileReader();
+  rd.onload=ev=>{
+    const img=new Image();
+    img.onload=()=>{try{loadRealImage(img);}catch(e){$('err').textContent='Ошибка: '+e.message;}};
+    img.onerror=()=>{$('err').textContent='Не удалось прочитать изображение.';};
+    img.src=ev.target.result;
+  };
+  rd.readAsDataURL(file);
+}
+$('btnPhoto').addEventListener('click',()=>$('fileInp').click());
+$('fileInp').addEventListener('change',e=>{handleFile(e.target.files[0]);e.target.value='';});
+$('viewWrap').addEventListener('dragover',e=>{e.preventDefault();});
+$('viewWrap').addEventListener('drop',e=>{e.preventDefault();
+  const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(f)handleFile(f);});
+
+$('btnScan').addEventListener('click',()=>{
+  runSynth();
+  if(synthCards.length)renderSynthGrid(synthCards.map(c=>c.sample));
+});
+let debT=null;
+function reanalyze(){
+  clearTimeout(debT);
+  debT=setTimeout(()=>{
+    if(!cur)return;
+    if(cur.kind==='real'&&cur.realImg)loadRealImage(cur.realImg);
+    else runSynth();
+    if(synthCards.length)renderSynthGrid(synthCards.map(c=>c.sample));
+  },140);
+}
+$('pK').addEventListener('input',()=>{$('pKv').textContent=parseFloat($('pK').value).toFixed(1);reanalyze();});
+$('pLine').addEventListener('input',()=>{$('pLinev').textContent=parseFloat($('pLine').value).toFixed(2);reanalyze();});
+$('pArea').addEventListener('input',reanalyze);
+['tScratch','tDent','tPore','tIncl','tCrack'].forEach(id=>$(id).addEventListener('input',reanalyze));
+
+$('btnGenSynth').click();
+runSynth();
+} catch(e){
+  $('err').textContent='Ошибка: '+e.message+'\n'+(e.stack||'');
+  console.error(e);
+}
+})();
+</script>
+</body>
+</html>
